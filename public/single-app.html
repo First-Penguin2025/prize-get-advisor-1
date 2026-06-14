@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>クレーンゲーム達人攻略アドバイザー AI (モバイル体験版)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #020617; /* slate-950 */
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* CRT and scanline effects */
+    .crt-effect {
+      position: relative;
+      overflow: hidden;
+    }
+    .crt-effect::after {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      z-index: 2;
+      background-size: 100% 3px, 3px 100%;
+      pointer-events: none;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+    }
+    .glow-pink {
+      box-shadow: 0 0 15px rgba(236, 72, 153, 0.3);
+    }
+  </style>
+</head>
+<body class="safe-bottom pb-12 antialiased">
+
+  <!-- Header Banner -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 border-b border-indigo-950/80 backdrop-blur px-4 py-3 shadow-lg flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-pink-500 to-cyan-500 flex items-center justify-center font-extrabold text-white shadow-md text-sm">
+        🕹️
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
+          クレーン達人攻略AI
+          <span class="text-[9px] bg-cyan-500/20 text-cyan-400 px-1 py-0.2 rounded font-mono font-bold">MOBILE</span>
+        </h1>
+        <p class="text-[10px] text-slate-400">スマホで直接テスト可能な完全自己完結版</p>
+      </div>
+    </div>
+    
+    <button onclick="window.close();" class="text-xs bg-slate-900 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg active:scale-95 transition">
+      閉じる
+    </button>
+  </header>
+
+  <!-- Container -->
+  <main class="max-w-md mx-auto p-4 space-y-5">
+    
+    <!-- Hero Warning Mode / Dynamic Advice -->
+    <div class="bg-gradient-to-br from-indigo-950/50 to-slate-900/50 border border-slate-800 rounded-xl p-4 shadow-sm relative overflow-hidden">
+      <div class="absolute -right-3 -top-3 opacity-10 font-bold text-6xl text-cyan-400 select-none">賢</div>
+      <h3 class="font-bold text-sm text-[#00f0ff] flex items-center gap-1.5 mb-1.5">
+        <span>🤖</span>
+        達人モードでスピード診察中！
+      </h3>
+      <p class="text-xs text-slate-300 leading-relaxed font-sans">
+        お持ちのクレーンゲーム機の写真をアップロードするか、下のカメラボタンでその場で正面から撮影してください。
+        アームを落とすおすすめ位置(秒数)を瞬時に全自動算出します！
+      </p>
+    </div>
+
+    <!-- Step 1: Input controls -->
+    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <h3 class="text-xs font-mono font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5 border-b border-slate-800/80 pb-2">
+        <span class="text-cyan-400">01</span> UFOキャッチャーの写真を入力
+      </h3>
+
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Capture with mobile camera -->
+        <button id="cameraBtn" class="py-3 px-3 bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-2 text-slate-200 transition-all">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>カメラを起動</span>
+        </button>
+
+        <!-- Album upload -->
+        <label class="cursor-pointer py-3 px-3 bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-2 text-slate-200 transition-all text-center">
+          <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>アルバムから選択</span>
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+        </label>
+      </div>
+
+      <!-- Real-time Camera Feed Viewport (Hidden by default) -->
+      <div id="cameraViewport" class="hidden relative aspect-video bg-black rounded-lg overflow-hidden border border-cyan-500/40">
+        <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <div class="absolute inset-x-0 bottom-3 flex justify-center gap-4 z-10">
+          <button id="shutterBtn" class="bg-red-650 hover:bg-red-700 bg-red-600 text-white font-bold text-xs px-4 py-2 rounded-full active:scale-95 shadow-lg flex items-center gap-1">
+            <span>🔴 撮影する</span>
+          </button>
+          <button id="cancelCameraBtn" class="bg-slate-900 border border-slate-800 text-slate-300 text-xs px-4 py-2 rounded-full">
+            キャンセル
+          </button>
+        </div>
+        <div class="absolute inset-0 border-2 border-cyan-500/10 pointer-events-none flex items-center justify-center">
+          <div class="w-[85%] h-[85%] border border-dashed border-cyan-500/30 rounded"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Main Image Screen with CRT visual overlay -->
+    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-800/80">
+        <h3 class="text-xs font-mono font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
+          <span class="text-cyan-400">02</span> ターゲット照準スクリーン
+        </h3>
+        <span class="text-[9px] bg-pink-500/20 text-pink-400 border border-pink-500/30 px-1.5 py-0.5 rounded font-bold font-mono">タップで位置調整</span>
+      </div>
+
+      <!-- Interactive Picture Frame -->
+      <div class="relative aspect-video rounded-xl overflow-hidden glass-panel border border-slate-700 select-none crt-effect" id="screenContainer">
+        <!-- Render state image -->
+        <img id="mainImage" src="" class="w-full h-full object-cover hidden" alt="Target Screen">
+        
+        <!-- Hover Guidance Placeholder when empty -->
+        <div id="emptyPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-12 h-12 bg-slate-950/60 rounded-full flex items-center justify-center mb-3 text-2xl border border-slate-800 shadow">🎮</div>
+          <span class="text-xs text-slate-300 font-bold">筐体正面の写真が未入力です</span>
+          <p class="text-[10px] text-slate-500 mt-1 max-w-[280px]">カメラで撮影するか、画像をアップロードすると自動解析がスタートします。タップで照準を自由に修正可能です！</p>
+        </div>
+
+        <!-- Custom Indicator Reticle -->
+        <div id="targetReticle" class="absolute w-12 h-12 -ml-6 -mt-6 pointer-events-none flex items-center justify-center hidden" style="left: 50%; top: 50%;">
+          <span class="absolute inline-flex h-full w-full rounded-full bg-pink-550 bg-pink-555/40 bg-pink-500/40 animate-ping opacity-75"></span>
+          <span class="absolute inline-flex h-8 w-8 rounded-full bg-cyan-400/40 animate-pulse"></span>
+          <!-- Crosshairs -->
+          <div class="absolute w-12 h-0.5 bg-pink-500"></div>
+          <div class="absolute h-12 w-0.5 bg-pink-500"></div>
+          <!-- Center light -->
+          <div class="w-3.5 h-3.5 bg-yellow-300 border border-white rounded-full z-10 shadow shadow-yellow-500"></div>
+          
+          <!-- Floating Coordinates indicator badge -->
+          <div class="absolute top-10 whitespace-nowrap bg-slate-950 text-white font-mono font-bold text-[9px] px-2 py-1 rounded border border-cyan-400 shadow-xl" id="floatingBadge">
+            横: --% / 奥: --%
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Analysis Results Panel -->
+    <div id="resultBlock" class="hidden space-y-4">
+      
+      <!-- Timing controller advice card -->
+      <div class="bg-gradient-to-r from-yellow-950/30 to-yellow-900/10 border border-yellow-700/30 rounded-2xl p-4">
+        <h4 class="font-bold text-xs text-yellow-300 flex items-center gap-1.5 mb-2.5">
+          <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+          🎯 今回の狙い目（ボタン押し目安時間）
+        </h4>
+        <div class="p-3 bg-slate-950/60 rounded-xl space-y-1 border border-yellow-600/10">
+          <p class="text-slate-100 text-xs sm:text-sm font-semibold leading-relaxed">
+            ボタン① (横移動): <span id="timeX" class="text-yellow-300 font-extrabold underline font-mono text-base ml-1">約1.5秒</span>
+          </p>
+          <p class="text-slate-100 text-xs sm:text-sm font-semibold leading-relaxed">
+            ボタン② (奥移動): <span id="timeY" class="text-yellow-300 font-extrabold underline font-mono text-base ml-1">約2.4秒</span>
+          </p>
+          <p class="text-[10px] text-slate-450 text-slate-400 mt-2 pt-1 border-t border-slate-900/60 leading-normal">
+            ※筐体手前側の待機開始位置からボタンを押し続けた時間です。
+            (全移動5.0秒の設定基準)
+          </p>
+        </div>
+      </div>
+
+      <!-- Live sequential advice steps (連続写真) -->
+      <div class="space-y-2">
+        <h4 class="font-bold text-xs text-pink-500 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-ping"></span>
+          📸 連続写真で見る段階的攻略アドバイス
+        </h4>
+        <p class="text-[10px] text-slate-400 leading-relaxed mb-3">
+          お送りいただいた写真に、達人のツメ力学・ベクトルをペイントしました。左から順に行動しましょう。
+        </p>
+
+        <!-- Sequence photos container -->
+        <div class="grid grid-cols-1 gap-4" id="photoStepsContainer">
+          <!-- step 1 card -->
+          <div class="bg-slate-900/55 border border-slate-800/80 rounded-xl overflow-hidden flex flex-col">
+            <div class="relative aspect-video bg-black overflow-hidden flex items-center justify-center">
+              <canvas id="canvasStep1" class="w-full h-full object-cover block"></canvas>
+              <div class="absolute top-2 right-2 bg-black/80 px-2 py-0.5 rounded text-[9px] font-mono text-yellow-400 font-bold border border-yellow-500/20">
+                横＆奥ロック
+              </div>
+              <div class="absolute bottom-2 left-2 w-5 h-5 rounded-full bg-cyan-500 text-black font-extrabold flex items-center justify-center text-[10px] shadow">
+                1
+              </div>
+            </div>
+            <div class="p-3">
+              <h5 class="font-bold text-xs text-slate-200 flex items-center gap-1">👉 1. ボタン移動（時間合わせ）</h5>
+              <p class="text-[11px] text-slate-400 leading-relaxed mt-1" id="step1Desc">
+                横移動: 約1.5秒、奥移動: 約2.6秒押し続けて、アーム本体中心を正確にターゲットへ合わせます。
+              </p>
+            </div>
+          </div>
+
+          <!-- step 2 card -->
+          <div class="bg-slate-900/55 border border-slate-800/80 rounded-xl overflow-hidden flex flex-col">
+            <div class="relative aspect-video bg-black overflow-hidden flex items-center justify-center">
+              <canvas id="canvasStep2" class="w-full h-full object-cover block"></canvas>
+              <div class="absolute top-2 right-2 bg-black/80 px-2 py-0.5 rounded text-[9px] font-mono text-yellow-400 font-bold border border-yellow-500/20">
+                アーム下降ツメ挿入
+              </div>
+              <div class="absolute bottom-2 left-2 w-5 h-5 rounded-full bg-cyan-500 text-black font-extrabold flex items-center justify-center text-[10px] shadow">
+                2
+              </div>
+            </div>
+            <div class="p-3">
+              <h5 class="font-bold text-xs text-slate-200 flex items-center gap-1">👉 2. ツメの隙間ねじり込み</h5>
+              <p class="text-[11px] text-slate-400 leading-relaxed mt-1">
+                下降時にアーム本体が景品に不意に接触するのを避けつつ、アーム先端の斜めのツメが、景品の隙間や狙い目の角をギリギリを擦るように差し入れます。
+              </p>
+            </div>
+          </div>
+
+          <!-- step 3 card -->
+          <div class="bg-slate-900/55 border border-slate-800/80 rounded-xl overflow-hidden flex flex-col">
+            <div class="relative aspect-video bg-black overflow-hidden flex items-center justify-center">
+              <canvas id="canvasStep3" class="w-full h-full object-cover block"></canvas>
+              <div class="absolute top-2 right-2 bg-black/80 px-2 py-0.5 rounded text-[9px] font-mono text-yellow-400 font-bold border border-yellow-500/20">
+                テコ押し作用
+              </div>
+              <div class="absolute bottom-2 left-2 w-5 h-5 rounded-full bg-cyan-500 text-black font-extrabold flex items-center justify-center text-[10px] shadow">
+                3
+              </div>
+            </div>
+            <div class="p-3">
+              <h5 class="font-bold text-xs text-slate-200 flex items-center gap-1">👉 3. テコの支点・回転トルク</h5>
+              <p class="text-[11px] text-slate-400 leading-relaxed mt-1">
+                ただ真上に持ち上げるのではなく、狙ったポイントを押し込む、または引っ張ることで、景品に横滑り・テコのモーメントを働かせ、バーの間に滑り落とします。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Details Card -->
+      <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h4 class="font-bold text-xs text-cyan-400 flex items-center gap-1.5 pb-2 border-b border-slate-800">
+          ⚙️ 景品状態の診断 & 攻略理論
+        </h4>
+
+        <div class="space-y-2">
+          <div>
+            <span class="text-[10px] text-slate-500 font-mono block">判別されたゲーム種別</span>
+            <span id="detectedType" class="text-xs font-bold text-slate-200 bg-slate-950 px-2.5 py-1 rounded inline-block mt-0.5">橋渡し設定</span>
+          </div>
+
+          <div>
+            <span class="text-[10px] text-slate-500 font-mono block">景品の状態・下降リスク</span>
+            <p id="statusDesc" class="text-xs text-slate-300 leading-relaxed mt-0.5">
+              景品が奥側のバーに大きく乗っかり、手前が落下口に下がっています。アームの下降時にシールドや両側のバーに本体が干渉するリスクがあるため、アームの「ねじれ」を考慮に入れる必要があります。
+            </p>
+          </div>
+
+          <div>
+            <span class="text-[10px] text-slate-500 font-mono block">達人のワンポイント助言</span>
+            <p id="strategyDesc" class="text-xs text-slate-300 leading-relaxed mt-0.5">
+              アームパワーは初期設定です。持ち上げるのではなく、最も浮き上がっている角(テコの原理)に片アームの「ツメの向き」を引っ掛けて外側に引き寄せながら、アーム爪の逆部分を使って景品を引きずり落とすのがセオリーです。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5 pt-2 border-t border-slate-800/60">
+            <div>
+              <span class="text-[10px] text-slate-500 font-mono block">想定討伐プレイ回数</span>
+              <span id="estimatedTurns" class="text-xs font-extrabold text-[#39ff14] font-mono">2〜4回</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-500 font-mono block">フィニッシュの流れ</span>
+              <p id="estimatedDesc" class="text-[11px] text-slate-400 leading-normal">1手目で手前側を少し滑らせ、2手目で奥側のせり上がりを利用して一気に落とし切ります。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- JavaScript and Interactions -->
+  <script>
+    // Elements Setup
+    const fileInput = document.getElementById('fileInput');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const cameraViewport = document.getElementById('cameraViewport');
+    const video = document.getElementById('video');
+    const shutterBtn = document.getElementById('shutterBtn');
+    const cancelCameraBtn = document.getElementById('cancelCameraBtn');
+    
+    const screenContainer = document.getElementById('screenContainer');
+    const mainImage = document.getElementById('mainImage');
+    const emptyPlaceholder = document.getElementById('emptyPlaceholder');
+    const targetReticle = document.getElementById('targetReticle');
+    const floatingBadge = document.getElementById('floatingBadge');
+    
+    const resultBlock = document.getElementById('resultBlock');
+    const timeX = document.getElementById('timeX');
+    const timeY = document.getElementById('timeY');
+    const detectedType = document.getElementById('detectedType');
+    const statusDesc = document.getElementById('statusDesc');
+    const strategyDesc = document.getElementById('strategyDesc');
+    const estimatedTurns = document.getElementById('estimatedTurns');
+    const estimatedDesc = document.getElementById('estimatedDesc');
+    
+    // Canvas Step elements
+    const canvas1 = document.getElementById('canvasStep1');
+    const canvas2 = document.getElementById('canvasStep2');
+    const canvas3 = document.getElementById('canvasStep3');
+    
+    let originalImageObj = null;
+    let cameraStream = null;
+    let currentX = 45; // default center-left
+    let currentY = 55; // default middle-depth
+
+    // Preset high-fidelity dynamic diagnostic responses to simulate various configurations on change
+    const diagnosticDatabases = [
+      {
+        type: "橋渡し設定",
+        status: "景品は斜めに傾いて奥のバーに引っかかり、滑り落ちる手前の形をしています。アーム下降時に本体がツメに干渉しやすいため、極端なアプローチは避けるべき形状です。",
+        strategy: "アームは爪が閉じ切る時のわずかな『ねじり力』を利用します。左アームの爪を奥側の隙間にギリギリ差し込んで、テコの原理で右回りに景品をなぞるように滑らせると、バーの幅をクリアして一発で落ちます。",
+        turns: "2〜3回",
+        flow: "1手目で斜め方向へ少しずらして隙間に落とし、2手目でその状態から角を突いてフィニッシュします。"
+      },
+      {
+        type: "たこ焼きピンポン玉",
+        status: "アミダ状の穴あきプレートにピンポン玉が満杯近く詰まっています。当たり穴（通常、赤や青に塗られた箇所）はまだ空いている状態です。",
+        strategy: "アームでピンポン玉をすくう時は、一番盛り上がっている密集スポットをまとめてすくうのが吉。アームの爪幅がギリギリ3つのピンポン玉を包み込むように降ろすと、アーム上昇時の揺れで1つか2つが当たり穴の方へ勝手に転がり落ちます。",
+        turns: "3〜6回",
+        flow: "1〜2回目は山を作る動作。3回目以降で大漁にすくい上げて当たり穴に流し込む作戦になります。"
+      },
+      {
+        type: "3本爪確率機",
+        status: "少し丸みのある大きめなぬいぐるみがシールド（落とし口の壁）のかなり近い位置に傾いて置かれています。重心はほぼ頭部に集中しています。",
+        strategy: "3本爪では単に掴むだけだと頂上で離されてしまいます。アーム本体がぬいぐるみの重心の真下に来るよう狙わず、ぬいぐるみの首や脇の下(狭くなっている部分)にアームの根元を押し込んで、持ち上がった瞬間にシールド側へ転がり落ちるように誘導させてください。",
+        turns: "2〜4回",
+        flow: "1投目でシールド近くへ引きずり寄せ、2投目でシールドの反発を使って掴み落とします。"
+      }
+    ];
+
+    // File input selection
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        loadAndAnalyzeImage(file);
+      }
+    });
+
+    // Mobile camera usage
+    cameraBtn.addEventListener('click', async () => {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        cameraViewport.classList.remove('hidden');
+        cameraBtn.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        alert('背面カメラへのアクセス許可がありません。ファイル選択でお好きな写真をお選びください。');
+        console.error(err);
+      }
+    });
+
+    // Shutter release
+    shutterBtn.addEventListener('click', () => {
+      if (!cameraStream) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      
+      // Stop stream
+      stopCamera();
+      
+      const img = new Image();
+      img.onload = () => {
+        setupImageScreen(img);
+      };
+      img.src = dataUrl;
+    });
+
+    cancelCameraBtn.addEventListener('click', () => {
+      stopCamera();
+    });
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      cameraViewport.classList.add('hidden');
+    }
+
+    function loadAndAnalyzeImage(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          setupImageScreen(img);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setupImageScreen(img) {
+      originalImageObj = img;
+      
+      // Show screen items
+      emptyPlaceholder.classList.add('hidden');
+      mainImage.src = img.src;
+      mainImage.classList.remove('hidden');
+      targetReticle.classList.remove('hidden');
+      
+      // Default central coordinate trigger
+      currentX = 35 + Math.random() * 20; // 35-55
+      currentY = 40 + Math.random() * 20; // 40-60
+      
+      updateReticlePosition(currentX, currentY);
+      generateAllSequentialCanvases();
+      resultBlock.classList.remove('hidden');
+      resultBlock.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Capture tap on screen map to change targets
+    screenContainer.addEventListener('click', (e) => {
+      if (!originalImageObj) return;
+      
+      const rect = screenContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      
+      const percentX = (clickX / rect.width) * 100;
+      const percentY = (clickY / rect.height) * 100;
+      
+      currentX = percentX;
+      currentY = percentY;
+      
+      updateReticlePosition(currentX, currentY);
+      generateAllSequentialCanvases();
+    });
+
+    function updateReticlePosition(x, y) {
+      targetReticle.style.left = `${x}%`;
+      targetReticle.style.top = `${y}%`;
+      
+      // Calculate seconds based on percentages
+      const secX = (x * 0.05).toFixed(1);
+      const secY = ((100 - y) * 0.05).toFixed(1);
+      
+      floatingBadge.innerText = `横:約${secX}秒 / 奥:約${secY}秒`;
+      timeX.innerText = `約${secX}秒`;
+      timeY.innerText = `約${secY}秒`;
+
+      // Dynamically load different advice presets based on horizontal segments
+      let idx = 0;
+      if (x < 33) idx = 0;
+      else if (x < 66) idx = 1;
+      else idx = 2;
+
+      const data = diagnosticDatabases[idx];
+      detectedType.innerText = data.type;
+      statusDesc.innerText = data.status;
+      strategyDesc.innerText = data.strategy;
+      estimatedTurns.innerText = data.turns;
+      estimatedDesc.innerText = data.flow;
+    }
+
+    // Redraw steps using internal canvases
+    function generateAllSequentialCanvases() {
+      if (!originalImageObj) return;
+      
+      const steps = [
+        { canvas: canvas1, mode: 1 },
+        { canvas: canvas2, mode: 2 },
+        { canvas: canvas3, mode: 3 }
+      ];
+
+      const secX = (currentX * 0.05).toFixed(1);
+      const secY = ((100 - currentY) * 0.05).toFixed(1);
+      document.getElementById('step1Desc').innerText = `【ボタン①(横移動): 約${secX}秒】および【ボタン②(奥移動): 約${secY}秒】押し続けて、クレーンアームの主軸中心を正確にターゲットへ合わせます。`;
+
+      steps.forEach(({ canvas, mode }) => {
+        canvas.width = 480;
+        canvas.height = 360;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Draw original scaled
+        ctx.drawImage(originalImageObj, 0, 0, canvas.width, canvas.height);
+        
+        // Calculate point coordinates
+        const px = (currentX / 100) * canvas.width;
+        const py = (currentY / 100) * canvas.height;
+
+        // ES5 friendly drawing function for single-app context
+        function drawVirtualCrane(ctx, px, py, clawState) {
+          ctx.save();
+          
+          const trolleyY = py - 95;
+          
+          // 1. Draw Overhead Rails & Trolley box
+          ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.strokeStyle = "rgba(6, 182, 212, 0.8)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          
+          // Polyfill roundRect for basic compatibility if needed, but since it is modern mobile we can use rect or arc
+          if (ctx.roundRect) {
+            ctx.roundRect(px - 22, trolleyY - 12, 44, 18, 4);
+          } else {
+            ctx.rect(px - 22, trolleyY - 12, 44, 18);
+          }
+          ctx.fill();
+          ctx.stroke();
+          
+          // Trolley lights
+          ctx.fillStyle = "#00f0ff";
+          ctx.beginPath(); ctx.arc(px - 12, trolleyY - 3, 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ff007f";
+          ctx.beginPath(); ctx.arc(px + 12, trolleyY - 3, 1.5, 0, Math.PI * 2); ctx.fill();
+
+          // Horizontal rails indicator
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.4)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, trolleyY - 3);
+          ctx.lineTo(canvas.width, trolleyY - 3);
+          ctx.stroke();
+
+          // 2. Hanging Cables
+          ctx.strokeStyle = "rgba(203, 213, 225, 0.85)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px - 4, trolleyY + 6);
+          ctx.lineTo(px - 4, py - 22);
+          ctx.moveTo(px + 4, trolleyY + 6);
+          ctx.lineTo(px + 4, py - 22);
+          ctx.stroke();
+
+          // 3. Main Center Dome/Chassis (Mechanical Gear Unit)
+          ctx.fillStyle = "rgba(248, 250, 252, 0.95)"; // bright metallic silver
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.9)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py - 20, 16, Math.PI, 0); // dome cap
+          ctx.lineTo(px + 16, py - 4);
+          ctx.lineTo(px - 16, py - 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Status LED indicator
+          const ledColor = clawState === "closed" ? "#39ff14" : (clawState === "reaching" ? "#ff0055" : "#00f0ff");
+          ctx.fillStyle = ledColor;
+          ctx.beginPath();
+          ctx.arc(px, py - 11, 4, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.shadowColor = ledColor;
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(px, py - 11, 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0; // reset shadow
+
+          // Gear mount bracket at lower chassis
+          ctx.fillStyle = "rgba(51, 65, 85, 1)";
+          ctx.fillRect(px - 18, py - 4, 36, 5);
+
+          // Claw Hinges
+          ctx.fillStyle = "rgba(15, 23, 42, 1)";
+          ctx.beginPath();
+          ctx.arc(px - 10, py - 1, 4, 0, Math.PI * 2);
+          ctx.arc(px + 10, py - 1, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 4. Claws (Golden arms with pink rubber grips)
+          ctx.strokeStyle = "#ffd700"; // Gold metal arms
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          if (clawState === "reaching") {
+            // Broadly extended fingers reaching around barriers
+            // Left prong
+            ctx.beginPath();
+            ctx.moveTo(px - 10, py - 1);
+            ctx.quadraticCurveTo(px - 50, py + 12, px - 35, py + 38);
+            ctx.stroke();
+            // Right prong
+            ctx.beginPath();
+            ctx.moveTo(px + 10, py - 1);
+            ctx.quadraticCurveTo(px + 50, py + 12, px + 35, py + 38);
+            ctx.stroke();
+
+            // High grip pink rubber tips
+            ctx.strokeStyle = "#ff0088";
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(px - 38, py + 32);
+            ctx.lineTo(px - 35, py + 38);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(px + 38, py + 32);
+            ctx.lineTo(px + 35, py + 38);
+            ctx.stroke();
+          } else if (clawState === "closed") {
+            // Tightly shut fingers grabbing target
+            // Left prong
+            ctx.beginPath();
+            ctx.moveTo(px - 10, py - 1);
+            ctx.quadraticCurveTo(px - 32, py + 18, px - 11, py + 36);
+            ctx.stroke();
+            // Right prong
+            ctx.beginPath();
+            ctx.moveTo(px + 10, py - 1);
+            ctx.quadraticCurveTo(px + 32, py + 18, px + 11, py + 36);
+            ctx.stroke();
+
+            // Tip bumpers
+            ctx.strokeStyle = "#ff0088";
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(px - 16, py + 31);
+            ctx.lineTo(px - 11, py + 36);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(px + 16, py + 31);
+            ctx.lineTo(px + 11, py + 36);
+            ctx.stroke();
+          } else {
+            // "open" (Standard posture)
+            // Left prong
+            ctx.beginPath();
+            ctx.moveTo(px - 10, py - 1);
+            ctx.quadraticCurveTo(px - 36, py + 14, px - 25, py + 36);
+            ctx.stroke();
+            // Right prong
+            ctx.beginPath();
+            ctx.moveTo(px + 10, py - 1);
+            ctx.quadraticCurveTo(px + 36, py + 14, px + 25, py + 36);
+            ctx.stroke();
+
+            // Tip bumpers
+            ctx.strokeStyle = "#ff0088";
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(px - 28, py + 31);
+            ctx.lineTo(px - 25, py + 36);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(px + 28, py + 31);
+            ctx.lineTo(px + 25, py + 36);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        if (mode === 1) {
+          // Grid helper
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.2)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < canvas.width; x += 30) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+          }
+          for (let y = 0; y < canvas.height; y += 30) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+          }
+          // Target Point highlight
+          ctx.strokeStyle = "#ff007f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py, 25, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(px - 45, py); ctx.lineTo(px + 45, py);
+          ctx.moveTo(px, py - 45); ctx.lineTo(px, py + 45);
+          ctx.stroke();
+          // Glow
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+
+          // Draw virtual crane overhead ready
+          drawVirtualCrane(ctx, px, py - 20, "open");
+
+          // Banner overlay
+          ctx.fillStyle = "rgba(0,0,0,0.85)";
+          ctx.fillRect(10, 10, 210, 42);
+          ctx.strokeStyle = "#00f0ff";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(10, 10, 210, 42);
+          ctx.fillStyle = "#00f0ff";
+          ctx.font = 'bold 9px "Courier New", monospace';
+          ctx.fillText("STEP 01: AIM POSITION", 18, 24);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(`横移動: 約${secX}秒 | 奥移動: 約${secY}秒`, 18, 38);
+
+        } else if (mode === 2) {
+          // Claw simulation lines
+          ctx.strokeStyle = "rgba(57, 255, 20, 0.45)";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(px, py, 45, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Draw virtual crane diving with claws wide open
+          drawVirtualCrane(ctx, px, py, "reaching");
+
+          // Banner overlay
+          ctx.fillStyle = "rgba(0,0,0,0.85)";
+          ctx.fillRect(10, 10, 210, 42);
+          ctx.strokeStyle = "#ffe600";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(10, 10, 210, 42);
+          ctx.fillStyle = "#ffe600";
+          ctx.font = 'bold 9px "Courier New", monospace';
+          ctx.fillText("STEP 02: CLAW INSERTION", 18, 24);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText("バーの隙間・景品の角へツメ挿入", 18, 38);
+
+        } else if (mode === 3) {
+          // Draw virtual crane in grabbing tight stance
+          drawVirtualCrane(ctx, px, py + 5, "closed");
+
+          // Dynamic Force Direction Vector arrow
+          ctx.strokeStyle = "#39ff14";
+          ctx.lineWidth = 8;
+          ctx.lineCap = "round";
+          ctx.shadowColor = "#39ff14";
+          ctx.shadowBlur = 10;
+          
+          const arrowDx = 45;
+          const arrowDy = 35;
+
+          ctx.beginPath();
+          ctx.moveTo(px, py + 10);
+          ctx.lineTo(px + arrowDx, py + 10 + arrowDy);
+          ctx.stroke();
+          
+          const angle = Math.atan2(arrowDy, arrowDx);
+          ctx.beginPath();
+          ctx.moveTo(px + arrowDx, py + 10 + arrowDy);
+          ctx.lineTo(px + arrowDx - 18 * Math.cos(angle - Math.PI/6), py + 10 + arrowDy - 18 * Math.sin(angle - Math.PI/6));
+          ctx.moveTo(px + arrowDx, py + 10 + arrowDy);
+          ctx.lineTo(px + arrowDx - 18 * Math.cos(angle + Math.PI/6), py + 10 + arrowDy - 18 * Math.sin(angle + Math.PI/6));
+          ctx.stroke();
+          ctx.shadowBlur = 0; // reset shadow
+
+          // Pivot point
+          ctx.fillStyle = "#ff007f";
+          ctx.beginPath(); ctx.arc(px - 20, py - 10, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.fillText("支点", px - 30, py - 19);
+
+          // Banner overlay
+          ctx.fillStyle = "rgba(0,0,0,0.85)";
+          ctx.fillRect(10, 10, 210, 42);
+          ctx.strokeStyle = "#ff0055";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(10, 10, 210, 42);
+          ctx.fillStyle = "#ff0055";
+          ctx.font = 'bold 9px "Courier New", monospace';
+          ctx.fillText("STEP 03: LEVERAGE FORCE", 18, 24);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText("テコ方向へ物理押し作用発動", 18, 38);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

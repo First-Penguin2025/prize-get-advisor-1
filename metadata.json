@@ -1,0 +1,6 @@
+{
+  "name": "プライズ　ゲット　アドバイザー",
+  "description": "写真をアップロード・撮影するだけで、伝説のクレーンゲーム達人が状況を分析し、狙うべき位置や攻略法を30秒のシミュレーション動画とテキストでアドバイスします。",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
